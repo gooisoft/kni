@@ -107,10 +107,58 @@ namespace Microsoft.Xna.Platform.Audio
             }
         }
 
+        // Diagnostic counters for fast-path effectiveness. Read by the app's
+        // per-frame heartbeat; nothing in the audio pipeline depends on them.
+        public static int UpdateFastPathSkips;
+        public static int UpdateLockTaken;
+        public static int LastPlayingInstancesCount;
+        public static int LastDynamicPlayingInstancesCount;
+        public static int LastMicsCount;
+        public static int LastMicsStartedCount;
+
         internal static void Update()
         {
-            if (_current == null) return;
+            AudioService current = _current;
+            if (current == null) return;
 
+            // Fast path: skip the lock entirely when there is no work to do.
+            // Called every frame via FrameworkDispatcher.Update → GameStrategy.CallUpdate.
+            // On multi-threaded WASM the lock is a pthread mutex on SharedArrayBuffer;
+            // even uncontended, it forces atomic ops and memory barriers that
+            // contribute measurably to per-frame cost when no sound is playing.
+            //
+            // Microphone count alone is NOT a useful guard: the Blazor audio strategy
+            // registers a default microphone at service construction, so Count is
+            // always >= 1. Instead, only keep the slow path when a microphone is
+            // actually Started (actively capturing).
+            int playing = current._playingInstances.Count;
+            int dynPlaying = current._dynamicPlayingInstances.Count;
+            LastPlayingInstancesCount = playing;
+            LastDynamicPlayingInstancesCount = dynPlaying;
+
+            if (playing == 0 && dynPlaying == 0)
+            {
+                bool anyMicStarted = false;
+                int micsCount = current._microphones.Count;
+                int micsStarted = 0;
+                for (int i = 0; i < micsCount; i++)
+                {
+                    if (current._microphones[i].State == MicrophoneState.Started)
+                    {
+                        micsStarted++;
+                        anyMicStarted = true;
+                    }
+                }
+                LastMicsCount = micsCount;
+                LastMicsStartedCount = micsStarted;
+                if (!anyMicStarted)
+                {
+                    UpdateFastPathSkips++;
+                    return;
+                }
+            }
+
+            UpdateLockTaken++;
             lock (SyncHandle)
             {
                 if (_current != null)

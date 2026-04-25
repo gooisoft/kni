@@ -25,15 +25,23 @@ namespace Microsoft.Xna.Framework
     /// </remarks>
     public sealed class FrameworkDispatcher : IFrameworkDispatcher
     {
-        private static FrameworkDispatcher _current;
+        private static volatile FrameworkDispatcher _current;
 
         /// <summary>
         /// Returns the current FrameworkDispatcher instance.
-        /// </summary> 
+        /// </summary>
         public static FrameworkDispatcher Current
         {
             get
             {
+                // Double-checked locking: avoid the lock on every access after
+                // the singleton is constructed. On multi-threaded WASM, lock()
+                // is a pthread mutex on SharedArrayBuffer — cheap but not free,
+                // and this getter runs every frame via GameStrategy.CallUpdate.
+                var current = _current;
+                if (current != null)
+                    return current;
+
                 lock (typeof(FrameworkDispatcher))
                 {
                     if (_current == null)
