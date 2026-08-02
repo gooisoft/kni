@@ -97,6 +97,11 @@ namespace Microsoft.Xna.Platform
             pp.IsFullScreen = true;
             UIKit.UIApplication.SharedApplication.StatusBarHidden = pp.IsFullScreen;
 
+            // Every other backend (Android, Blazor, SDL2, UAP, DX11) sets this here, and
+            // ConcreteGraphicsContext.iOS resolves its window through it - without it the
+            // handle is IntPtr.Zero and iOSGameWindow.FromHandle throws KeyNotFoundException.
+            pp.DeviceWindowHandle = this.Game.Window.Handle;
+
             GraphicsDeviceInformation gdi = new GraphicsDeviceInformation();
             gdi.GraphicsProfile = this.GraphicsProfile; // Microsoft defaults this to Reach.
             gdi.Adapter = GraphicsAdapter.DefaultAdapter;

@@ -212,16 +212,39 @@ namespace Microsoft.Xna.Platform.Graphics
                 byte[] data = new byte[width * height * 4];
 
                 CGColorSpace colorSpace = CGColorSpace.CreateDeviceRGB();
+                // CGBitmapContext does not accept straight (non-premultiplied) alpha:
+                // kCGImageAlphaLast is rejected with "This image format is not supported".
+                // Draw premultiplied - the only 8bpc RGBA layout CoreGraphics allows - then
+                // undo it below so the pixels match the other backends (StbImageSharp and
+                // the Android path both hand back straight RGBA).
                 CGBitmapContext bitmapContext = new CGBitmapContext(data, width, height, 8, width * 4, colorSpace,
-                    CGBitmapFlags.Last // CGBitmapFlags.PremultipliedLast
+                    CGBitmapFlags.PremultipliedLast
                     );
 
                 bitmapContext.DrawImage(new System.Drawing.RectangleF(0, 0, width, height), cgImage);
                 bitmapContext.Dispose();
                 colorSpace.Dispose();
 
+                UnpremultiplyAlpha_IOS(data);
+
                 this.PlatformConstructTexture2D(contextStrategy, width, height, false, SurfaceFormat.Color, false);
                 this.SetData<byte>(0, data, 0, data.Length);
+            }
+        }
+
+        // Convert premultiplied RGBA back to straight alpha. Fully opaque and fully
+        // transparent pixels (the overwhelming majority - photos carry no alpha) are skipped.
+        private static void UnpremultiplyAlpha_IOS(byte[] data)
+        {
+            for (int i = 0; i < data.Length; i += 4)
+            {
+                int a = data[i + 3];
+                if (a == 0 || a == 255)
+                    continue;
+
+                data[i + 0] = (byte)Math.Min(255, (data[i + 0] * 255) / a);
+                data[i + 1] = (byte)Math.Min(255, (data[i + 1] * 255) / a);
+                data[i + 2] = (byte)Math.Min(255, (data[i + 2] * 255) / a);
             }
         }
 #endif

@@ -9,6 +9,7 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
+using Microsoft.Xna.Platform.Graphics.OpenGL;
 using UIKit;
 
 
@@ -21,6 +22,9 @@ namespace Microsoft.Xna.Platform.Graphics
         private string _description = string.Empty;
 
         private UIScreen _screen;
+
+        private int _maxTextureSize;
+        private int _maxVertexBufferSlots;
 
 
         public override string Platform_DeviceName
@@ -142,23 +146,44 @@ namespace Microsoft.Xna.Platform.Graphics
 
         }
 
+        // Query the live GL limits once a context exists. The adapter can be created
+        // before CreateGLContext runs, so this is deferred rather than done in the ctor.
+        private void EnsureDeviceLimits()
+        {
+            if (_maxTextureSize != 0)
+                return;
+
+            OGL ogl = OGL.Current;
+            if (ogl == null)
+                return; // no context yet - limits stay unknown, profiles fall back to Reach
+
+            ogl.GetInteger(GetPName.MaxTextureSize, out _maxTextureSize);
+            ogl.GetInteger(GetPName.MaxVertexAttribs, out _maxVertexBufferSlots);
+        }
+
         public override bool Platform_IsProfileSupported(GraphicsProfile graphicsProfile)
         {
             if (GraphicsAdapter.UseReferenceDevice)
                 return true;
 
+            EnsureDeviceLimits();
+
+            // Gate the profiles on the device's real capabilities, as the Android GL
+            // backend does. Previously every profile above Reach was hard-coded false,
+            // so any app requesting HiDef threw NoSuitableGraphicsDeviceException on iOS
+            // even though modern iOS GLES3 devices report a 16384 max texture size.
             switch (graphicsProfile)
             {
                 case GraphicsProfile.Reach:
                     return true;
                 case GraphicsProfile.HiDef:
-                    return false;
+                    return (_maxTextureSize >= 4096);
                 case GraphicsProfile.FL10_0:
-                    return false;
+                    return (_maxTextureSize >= 8192);
                 case GraphicsProfile.FL10_1:
-                    return false;
+                    return (_maxVertexBufferSlots >= 32);
                 case GraphicsProfile.FL11_0:
-                    return false;
+                    return (_maxTextureSize >= 16384);
                 case GraphicsProfile.FL11_1:
                     return false;
                 default:
