@@ -468,12 +468,15 @@ namespace Microsoft.Xna.Platform.Graphics.OpenGL
     internal enum TextureParameterName
     {
         TextureMaxAnisotropyExt = 0x84FE,
+        TextureMinLod = 0x813A,
+        TextureMaxLod = 0x813B,
         TextureBaseLevel = 0x813C,
         TextureMaxLevel = 0x813D,
         TextureMinFilter = 0x2801,
         TextureMagFilter = 0x2800,
         TextureWrapS = 0x2802,
         TextureWrapT = 0x2803,
+        TextureWrapR = 0x8072,
         TextureBorderColor = 0x1004,
         TextureLodBias = 0x8501,
         TextureCompareMode = 0x884C,
@@ -903,6 +906,13 @@ namespace Microsoft.Xna.Platform.Graphics.OpenGL
         [System.Security.SuppressUnmanagedCodeSecurity()]
         [UnmanagedFunctionPointer(callingConvention)]
         [MonoNativeFunctionWrapper]
+        internal delegate void FramebufferTextureLayerDelegate(FramebufferTarget target, FramebufferAttachment attachment,
+            int texture, int level, int layer);
+        internal FramebufferTextureLayerDelegate FramebufferTextureLayer;
+
+        [System.Security.SuppressUnmanagedCodeSecurity()]
+        [UnmanagedFunctionPointer(callingConvention)]
+        [MonoNativeFunctionWrapper]
         internal delegate void FramebufferRenderbufferDelegate(FramebufferTarget target, FramebufferAttachment attachement,
             RenderbufferTarget renderBufferTarget, int buffer);
         internal FramebufferRenderbufferDelegate FramebufferRenderbuffer;
@@ -1274,9 +1284,23 @@ namespace Microsoft.Xna.Platform.Graphics.OpenGL
         [System.Security.SuppressUnmanagedCodeSecurity()]
         [UnmanagedFunctionPointer(callingConvention)]
         [MonoNativeFunctionWrapper]
+        internal delegate void CompressedTexImage3DDelegate(TextureTarget target, int level, PixelInternalFormat internalFormat,
+            int width, int height, int depth, int border, int size, IntPtr data);
+        internal CompressedTexImage3DDelegate CompressedTexImage3D;
+
+        [System.Security.SuppressUnmanagedCodeSecurity()]
+        [UnmanagedFunctionPointer(callingConvention)]
+        [MonoNativeFunctionWrapper]
         internal delegate void TexImage3DDelegate(TextureTarget target, int level, PixelInternalFormat internalFormat,
             int width, int height, int depth, int border, PixelFormat format, PixelType pixelType, IntPtr data);
         internal TexImage3DDelegate TexImage3D;
+
+        [System.Security.SuppressUnmanagedCodeSecurity()]
+        [UnmanagedFunctionPointer(callingConvention)]
+        [MonoNativeFunctionWrapper]
+        internal delegate void CompressedTexSubImage3DDelegate(TextureTarget target, int level,
+            int x, int y, int z, int width, int height, int depth, PixelInternalFormat format, int size, IntPtr data);
+        internal CompressedTexSubImage3DDelegate CompressedTexSubImage3D;
 
         [System.Security.SuppressUnmanagedCodeSecurity()]
         [UnmanagedFunctionPointer(callingConvention)]
@@ -1542,6 +1566,7 @@ namespace Microsoft.Xna.Platform.Graphics.OpenGL
             BindFramebuffer = LoadFunctionOrNull<BindFramebufferDelegate>("glBindFramebuffer");
             DeleteFramebuffers = LoadFunctionOrNull<DeleteFramebuffersDelegate>("glDeleteFramebuffers");
             FramebufferTexture2D = LoadFunctionOrNull<FramebufferTexture2DDelegate>("glFramebufferTexture2D");
+            FramebufferTextureLayer = LoadFunctionOrNull<FramebufferTextureLayerDelegate>("glFramebufferTextureLayer");
             FramebufferRenderbuffer = LoadFunctionOrNull<FramebufferRenderbufferDelegate>("glFramebufferRenderbuffer");
             RenderbufferStorage = LoadFunctionOrNull<RenderbufferStorageDelegate>("glRenderbufferStorage");
             RenderbufferStorageMultisample = LoadFunctionOrNull<RenderbufferStorageMultisampleDelegate>("glRenderbufferStorageMultisample");
@@ -1602,7 +1627,9 @@ namespace Microsoft.Xna.Platform.Graphics.OpenGL
             Finish = LoadFunctionOrNull<FinishDelegate>("glFinish");
             GetTexImage = LoadFunctionOrNull<GetTexImageDelegate>("glGetTexImage");
             GetCompressedTexImage = LoadFunctionOrNull<GetCompressedTexImageDelegate>("glGetCompressedTexImage");
+            CompressedTexImage3D = LoadFunctionOrNull<CompressedTexImage3DDelegate>("glCompressedTexImage3D");
             TexImage3D = LoadFunctionOrNull<TexImage3DDelegate>("glTexImage3D");
+            CompressedTexSubImage3D = LoadFunctionOrNull<CompressedTexSubImage3DDelegate>("glCompressedTexSubImage3D");
             TexSubImage3D = LoadFunctionOrNull<TexSubImage3DDelegate>("glTexSubImage3D");
             DeleteTextures = LoadFunctionOrNull<DeleteTexturesDelegate>("glDeleteTextures");
 
@@ -1674,9 +1701,9 @@ namespace Microsoft.Xna.Platform.Graphics.OpenGL
         void LogExtensions(string extstring, HashSet<string> extensions)
         {
 #if __ANDROID__
-            Android.Util.Log.Verbose("GL","Supported Extensions");
+            global::Android.Util.Log.Verbose("GL","Supported Extensions");
             foreach (string ext in extensions)
-                Android.Util.Log.Verbose("GL", "   " + ext);
+                global::Android.Util.Log.Verbose("GL", "   " + ext);
 #else
             System.Diagnostics.Debug.WriteLine("Supported GL Extensions");
             System.Diagnostics.Debug.WriteLine("   " + extstring.Replace(" ", "\n   "));
@@ -1929,7 +1956,7 @@ namespace Microsoft.Xna.Platform.Graphics.OpenGL
             {
 #if ANDROID
                 // Todo: Add generic logging interface
-                Android.Util.Log.Debug("KNI", "OpenGLException at " + location + " - " + ex.Message);
+                global::Android.Util.Log.Debug("KNI", "OpenGLException at " + location + " - " + ex.Message);
 #else
                 Debug.WriteLine("OpenGLException at " + location + " - " + ex.Message);
 #endif

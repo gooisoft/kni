@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk">
+﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <EnableDefaultItems>false</EnableDefaultItems>
@@ -14,13 +14,13 @@
     <DefineConstants>$(DefineConstants);WINDOWSDX</DefineConstants>
     <KniPlatform>Windows</KniPlatform>
   </PropertyGroup>
-	
+
   <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Debug|AnyCPU' ">
   </PropertyGroup>
-	
+
   <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Release|AnyCPU' ">
   </PropertyGroup>
-	
+
   <PropertyGroup>
     <ApplicationIcon>Icon.ico</ApplicationIcon>
   </PropertyGroup>
@@ -41,8 +41,13 @@
     <PackageReference Include="nkast.Kni.Platform.WinForms.DX11" Version="4.2.9001" />
     <PackageReference Include="nkast.Xna.Framework.Content.Pipeline.Builder" Version="4.2.9001" />
   </ItemGroup>
+  <ItemGroup Condition="$(DefineConstants.Contains('OculusOVR'))">
+    <PackageReference Include="nkast.Kni.Platform.WinForms.DX11.OculusOVR" Version="4.2.9001" />
+    <PackageReference Include="nkast.LibOVR" Version="2.2.0" />
+  </ItemGroup>
   <ItemGroup>
     <Compile Include="Program.cs" />
+    <Compile Include="Platform$projectname$Game.cs" />
   </ItemGroup>
   <ItemGroup>
     <Content Include="Icon.ico" />
@@ -53,6 +58,8 @@
     </KniContentReference>
     <None Include="app.manifest" />
   </ItemGroup>
-  <Import Project="..\$projectname$.Shared\$projectname$.Shared.projitems" Label="Shared" />
+  <ItemGroup>
+    <ProjectReference Include="..\$projectname$.Game\$projectname$.Game.csproj" />
+  </ItemGroup>
 
 </Project>

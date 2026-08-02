@@ -100,6 +100,11 @@ namespace Microsoft.Xna.Platform.Graphics
             GL.CheckGLError();
             GL.TexParameter(target, TextureParameterName.TextureWrapT, (int)ToGLTextureAddressMode(AddressV));
             GL.CheckGLError();
+            if (((ConcreteGraphicsCapabilities)cgraphicsContext.Capabilities).SupportsTexture3D)
+            {
+                GL.TexParameter(target, TextureParameterName.TextureWrapR, (int)ToGLTextureAddressMode(AddressW));
+                GL.CheckGLError();
+            }
 
 #if !GLES
             // Border color is not supported by glTexParameter in OpenGL ES 2.0
@@ -133,10 +138,9 @@ namespace Microsoft.Xna.Platform.Graphics
             // TextureMaxLevel
             if (cgraphicsContext.Capabilities.SupportsTextureMaxLevel)
             {
-                int textureMaxLevel = 1000;
-                if (this.MaxMipLevel > 0)
-                    textureMaxLevel = this.MaxMipLevel;
-                GL.TexParameter(TextureTarget.Texture2D, TextureParameterName.TextureMaxLevel, textureMaxLevel);
+                GL.TexParameter(target, TextureParameterName.TextureMinLod, MaxMipLevel);
+                GL.CheckGLError();
+                GL.TexParameter(target, TextureParameterName.TextureMaxLod, MinMipLevel);
                 GL.CheckGLError();
             }
         }

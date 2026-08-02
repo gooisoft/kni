@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk">
+﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <EnableDefaultItems>false</EnableDefaultItems>
@@ -7,7 +7,7 @@
     <ProjectGuid>$guid1$</ProjectGuid>
     <OutputType>Exe</OutputType>
     <IsTrimmable>True</IsTrimmable>
-	<TrimMode>partial</TrimMode>
+    <TrimMode>partial</TrimMode>
     <RootNamespace>$safeprojectname$</RootNamespace>
     <AssemblyName>$safeprojectname$</AssemblyName>
     <OutputPath>bin\$(Platform)\$(Configuration)</OutputPath>
@@ -27,7 +27,7 @@
     <PackageReference Include="nkast.Xna.Framework.Devices" Version="4.2.9001" />
     <PackageReference Include="nkast.Xna.Framework.Storage" Version="4.2.9001" />
     <PackageReference Include="nkast.Xna.Framework.XR" Version="4.2.9001" />
-    <PackageReference Include="nkast.Kni.Platform.iOS.GL" Version="4.2.9001" />
+    <PackageReference Include="nkast.Kni.Platform.iOS.GL" Version="4.2.9001.1" />
     <PackageReference Include="nkast.Xna.Framework.Content.Pipeline.Builder" Version="4.2.9001" />
   </ItemGroup>
   <ItemGroup>

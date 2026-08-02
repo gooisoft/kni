@@ -26,6 +26,7 @@
     <Description>The Graphics framework.</Description>
     <PackageTags>.net core;core;.net standard;standard</PackageTags>
     <PackageId>nkast.Xna.Framework.Graphics</PackageId>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
   </PropertyGroup>
 
   <ItemGroup>
@@ -88,6 +89,7 @@
     <Compile Include="Graphics\Effect\Effect.cs" />
     <Compile Include="Graphics\Effect\MGFXReader10.cs" />
     <Compile Include="Graphics\Effect\KNIFXReader11.cs" />
+    <Compile Include="Graphics\Effect\KNIFXReader12.cs" />
     <Compile Include="Graphics\Effect\EffectAnnotation.cs" />
     <Compile Include="Graphics\Effect\EffectAnnotationCollection.cs" />
     <Compile Include="Graphics\Effect\EffectHelpers.cs" />
@@ -271,6 +273,10 @@
     <Compile Include="Graphics\Utilities\HashHelpers.cs" />
     <Compile Include="Graphics\Utilities\ReflectionHelpers.cs" />
     <Compile Include="Graphics\Utilities\TextureHelpers.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="README.md" Pack="true" PackagePath="" />
   </ItemGroup>
 
   <ItemGroup>
