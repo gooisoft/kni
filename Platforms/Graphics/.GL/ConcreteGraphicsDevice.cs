@@ -114,6 +114,8 @@ namespace Microsoft.Xna.Platform.Graphics
 
         private void ClearProgramCache()
         {
+            if (_mainContext == null)
+                return;
             var GL = ((IPlatformGraphicsContext)_mainContext).Strategy.ToConcrete<ConcreteGraphicsContextGL>().GL;
 
             foreach (ShaderProgram shaderProgram in ProgramCache.Values)
@@ -165,10 +167,10 @@ namespace Microsoft.Xna.Platform.Graphics
         {
             if (disposing)
             {
+                // Free all the cached shader programs (only with a live context; the finalizer
+                // thread has no current GL/EAGL context and _mainContext may already be gone).
+                ClearProgramCache();
             }
-
-            // Free all the cached shader programs.
-            ClearProgramCache();
 
             base.Dispose(disposing);
         }

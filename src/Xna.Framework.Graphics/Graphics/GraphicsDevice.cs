@@ -1,4 +1,4 @@
-// MonoGame - Copyright (C) The MonoGame Team
+﻿// MonoGame - Copyright (C) The MonoGame Team
 // This file is subject to the terms and conditions defined in
 // file 'LICENSE.txt', which is part of this source code package.
 
@@ -287,6 +287,12 @@ namespace Microsoft.Xna.Framework.Graphics
 
         protected virtual void Dispose(bool disposing)
         {
+            // A GraphicsDevice can be finalized after only PARTIAL construction (strategy/context
+            // init failed, or abandoned before the ctor assigned _strategy). The finalizer must
+            // not assume full construction.
+            if (_strategy == null)
+                return;
+
             if (disposing)
             {
                 _strategy.Dispose();
