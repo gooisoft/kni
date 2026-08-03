@@ -1,4 +1,4 @@
-﻿// MonoGame - Copyright (C) The MonoGame Team
+// MonoGame - Copyright (C) The MonoGame Team
 // This file is subject to the terms and conditions defined in
 // file 'LICENSE.txt', which is part of this source code package.
 
@@ -547,6 +547,11 @@ internal class Sdl
         public delegate void d_sdl_setwindowbordered(IntPtr window, int bordered);
         public d_sdl_setwindowbordered SetBordered;
 
+        // Maximise to the display work area (macOS 'zoom').
+        [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+        public delegate void d_sdl_maximizewindow(IntPtr window);
+        public d_sdl_maximizewindow MaximizeWindow;
+
         [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
         private delegate int d_sdl_setwindowfullscreen(IntPtr window, int flags);
         private d_sdl_setwindowfullscreen SDL_SetWindowFullscreen;
@@ -607,6 +612,7 @@ internal class Sdl
             GetPosition = FuncLoader.LoadFunctionOrNull<d_sdl_getwindowposition>(library, "SDL_GetWindowPosition");
             GetSize = FuncLoader.LoadFunctionOrNull<d_sdl_getwindowsize>(library, "SDL_GetWindowSize");
             SetBordered = FuncLoader.LoadFunctionOrNull<d_sdl_setwindowbordered>(library, "SDL_SetWindowBordered");
+            MaximizeWindow = FuncLoader.LoadFunctionOrNull<d_sdl_maximizewindow>(library, "SDL_MaximizeWindow");
             SDL_SetWindowFullscreen = FuncLoader.LoadFunctionOrNull<d_sdl_setwindowfullscreen>(library, "SDL_SetWindowFullscreen");
             SetPosition = FuncLoader.LoadFunctionOrNull<d_sdl_setwindowposition>(library, "SDL_SetWindowPosition");
             SetResizable = FuncLoader.LoadFunctionOrNull<d_sdl_setwindowresizable>(library, "SDL_SetWindowResizable");
@@ -856,6 +862,12 @@ internal class Sdl
         public delegate void d_sdl_gl_swapwindow(IntPtr window);
         public d_sdl_gl_swapwindow SwapWindow;
 
+        // Drawable (pixel) size of a window, which differs from its point size on a
+        // HiDPI/Retina display. Needed to size the GL backbuffer to real pixels.
+        [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+        public delegate void d_sdl_gl_getdrawablesize(IntPtr window, out int w, out int h);
+        public d_sdl_gl_getdrawablesize GetDrawableSize;
+
         private void LoadEntryPoints(IntPtr library)
         {
             SDL_GL_CreateContext = FuncLoader.LoadFunctionOrNull<d_sdl_gl_createcontext>(library, "SDL_GL_CreateContext");
@@ -867,6 +879,7 @@ internal class Sdl
             SDL_GL_SetAttribute = FuncLoader.LoadFunctionOrNull<d_sdl_gl_setattribute>(library, "SDL_GL_SetAttribute");
             SetSwapInterval = FuncLoader.LoadFunctionOrNull<d_sdl_gl_setswapinterval>(library, "SDL_GL_SetSwapInterval");
             SwapWindow = FuncLoader.LoadFunctionOrNull<d_sdl_gl_swapwindow>(library, "SDL_GL_SwapWindow");
+            GetDrawableSize = FuncLoader.LoadFunctionOrNull<d_sdl_gl_getdrawablesize>(library, "SDL_GL_GetDrawableSize");
         }
     }
 

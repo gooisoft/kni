@@ -22,7 +22,9 @@ using Microsoft.Xna.Platform.Utilities;
 
 namespace Microsoft.Xna.Framework
 {
-    internal class SdlGameWindow : GameWindow, IDisposable
+    // public (mainline keeps this internal): the macOS head casts Game.Window to it for
+    // TextInput, Maximize and the HiDPI members below.
+    public class SdlGameWindow : GameWindow, IDisposable
     {
         private static Dictionary<IntPtr, SdlGameWindow> _instances = new Dictionary<IntPtr, SdlGameWindow>();
 
@@ -111,6 +113,11 @@ namespace Microsoft.Xna.Framework
         private bool _mouseVisible, _hardwareSwitch;
         private string _screenDeviceName;
         private int _width, _height;
+        // Window point-size -> drawable pixel-size ratio (1 on non-HiDPI). Set in ClientResize.
+        public static float PixelScale = 1f;
+        // macOS: opt into a HiDPI/Retina drawable only when the head decides the GPU can afford
+        // it. Set before window creation (default true = retina).
+        public static bool RequestHighDpi = true;
         private bool _wasMoved, _supressMoved;
 
         private readonly List<Keys> _keys;
@@ -197,6 +204,13 @@ namespace Microsoft.Xna.Framework
                 Sdl.Window.State.Hidden |
                 Sdl.Window.State.InputFocus |
                 Sdl.Window.State.MouseFocus;
+
+            // macOS Retina/HiDPI: request a high-DPI drawable so the GL backbuffer is
+            // pixel-sized (e.g. 2x the point size) instead of the OS upscaling a point-sized
+            // one. ClientResize then snaps the backbuffer to the drawable and publishes
+            // PixelScale for input coordinate scaling.
+            if (CurrentPlatform.OS == OS.MacOSX && RequestHighDpi)
+                initflags |= Sdl.Window.State.AllowHighDPI;
 
             IntPtr oldhandle = _handle;
             if (_handle != IntPtr.Zero)
@@ -587,24 +601,41 @@ namespace Microsoft.Xna.Framework
         {
             GraphicsDevice device = _game.GraphicsDevice;
 
+            // width/height arrive in window POINTS. On a HiDPI/Retina display the GL drawable is
+            // larger (e.g. 2x); render into the full drawable so text/UI is pixel-crisp instead of
+            // the OS upscaling a point-sized backbuffer. Keep _width/_height in points (window
+            // geometry + mouse source) and publish the point->pixel ratio for input scaling.
+            int dw = width, dh = height;
+            try { SDL.OpenGL.GetDrawableSize(Handle, out dw, out dh); } catch { dw = width; dh = height; }
+            if (dw <= 0 || dh <= 0) { dw = width; dh = height; }
+            PixelScale = (width > 0) ? (float)dw / width : 1f;
+
             // SDL reports many resize events even if the Size didn't change.
             // Only call the code below if it actually changed.
-            if (device.PresentationParameters.BackBufferWidth  != width
-            ||  device.PresentationParameters.BackBufferHeight != height)
+            if (device.PresentationParameters.BackBufferWidth  != dw
+            ||  device.PresentationParameters.BackBufferHeight != dh)
             {
-                device.PresentationParameters.BackBufferWidth = width;
-                device.PresentationParameters.BackBufferHeight = height;
+                device.PresentationParameters.BackBufferWidth = dw;
+                device.PresentationParameters.BackBufferHeight = dh;
 
                 if (!((IPlatformGraphicsContext)((IPlatformGraphicsDevice)device).Strategy.MainContext).Strategy.IsRenderTargetBound)
                 {
-                    device.Viewport = new Viewport(0, 0, width, height);
-                    device.ScissorRectangle = new Rectangle(0, 0, width, height);
+                    device.Viewport = new Viewport(0, 0, dw, dh);
+                    device.ScissorRectangle = new Rectangle(0, 0, dw, dh);
                 }
 
                 SDL.WINDOW.GetSize(Handle, out _width, out _height);
 
                 OnClientSizeChanged();
             }
+        }
+
+        // Maximise to the display work-area (macOS 'zoom'); like Windows 'Maximised'. A
+        // SIZE_CHANGED event follows, so ClientResize snaps the backbuffer to the new drawable.
+        public void Maximize()
+        {
+            if (_handle != IntPtr.Zero && SDL.WINDOW.MaximizeWindow != null)
+                SDL.WINDOW.MaximizeWindow(_handle);
         }
 
         protected override void SetTitle(string title)
