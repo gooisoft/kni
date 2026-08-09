@@ -243,7 +243,18 @@ namespace Microsoft.Xna.Platform.Audio
 
         private void DeleteBuffer()
         {
-            if (!_isBufferDisposed)
+            // _audioService is assigned only in CreateBuffer, and both this method and the
+            // Disposing handler null it again. So it is legitimately null here whenever the
+            // buffer was never created - no audio output device, or an initialise path that
+            // threw before CreateBuffer - while _isBufferDisposed is still false.
+            //
+            // This method is reached from SoundEffectStrategy.Finalize() via Dispose(false).
+            // Dereferencing a null _audioService there threw a NullReferenceException *inside a
+            // finalizer*, which cannot be caught and terminates the process at whatever moment
+            // the GC happened to run - a random-looking crash with no relation to what the user
+            // was doing. Skip the OpenAL teardown when there is no service: the buffer belongs
+            // to it and has gone with it.
+            if (!_isBufferDisposed && _audioService != null)
             {
                 ConcreteAudioService concreteAudioService = ((IPlatformAudioService)_audioService).Strategy.ToConcrete<ConcreteAudioService>();
 
