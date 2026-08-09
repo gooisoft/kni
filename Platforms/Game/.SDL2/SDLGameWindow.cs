@@ -247,7 +247,10 @@ namespace Microsoft.Xna.Framework
                 TouchPanel.DisplayHeight = _height;
             }
 
-            if (_pIcon != IntPtr.Zero)
+            // macOS: the .app bundle .icns is the canonical Dock icon; SDL_SetWindowIcon maps to
+            // [NSApp setApplicationIconImage:] on Cocoa and would override it with KNI's built-in
+            // Kni.bmp (the entry assembly has no Icon.bmp). Skip on macOS so the bundle icon wins.
+            if (_pIcon != IntPtr.Zero && CurrentPlatform.OS != OS.MacOSX)
                 SDL.WINDOW.SetIcon(_handle, _pIcon);
 
             SDL.WINDOW.SetBordered(_handle, _isBorderless ? 0 : 1);
