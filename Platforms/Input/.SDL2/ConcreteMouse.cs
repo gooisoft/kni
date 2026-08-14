@@ -79,6 +79,22 @@ namespace Microsoft.Xna.Platform.Input
             }
 
             SDL.MOUSE.GetRelativeState(out relPos.X, out relPos.Y);
+
+            // HiDPI: SDL reports mouse coordinates in window POINTS, but on a high-DPI drawable
+            // (see SdlGameWindow.RequestHighDpi) the backbuffer - and therefore the game's
+            // hit-testing space - is the larger PIXEL-sized drawable. Scale to pixels so the two
+            // agree. Without this the cursor is confined to the top-left 1/scale of the window on a
+            // Retina display: reachable coordinates stop at the point-space bounds, so anything
+            // below or right of that simply cannot be clicked.
+            float pixelScale = SdlGameWindow.PixelScale;
+            if (pixelScale != 1f)
+            {
+                mousePos.X = (int)(mousePos.X * pixelScale);
+                mousePos.Y = (int)(mousePos.Y * pixelScale);
+                relPos.X = (int)(relPos.X * pixelScale);
+                relPos.Y = (int)(relPos.Y * pixelScale);
+            }
+
             unchecked
             {
                 RawX += relPos.X;
@@ -102,6 +118,16 @@ namespace Microsoft.Xna.Platform.Input
         public override void PlatformSetPosition(int x, int y)
         {
             SdlGameWindow gameWindow = SdlGameWindow.FromHandle(_wndHandle);
+
+            // The caller passes backbuffer PIXELS (matching PlatformGetState above), while
+            // WarpInWindow expects window POINTS - convert back, or a warp on a HiDPI display
+            // lands at twice the intended offset.
+            float pixelScale = SdlGameWindow.PixelScale;
+            if (pixelScale != 1f)
+            {
+                x = (int)(x / pixelScale);
+                y = (int)(y / pixelScale);
+            }
 
             SDL.MOUSE.WarpInWindow(gameWindow.Handle, x, y);
         }
