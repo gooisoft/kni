@@ -115,6 +115,26 @@ namespace Microsoft.Xna.Framework
         private int _width, _height;
         // Window point-size -> drawable pixel-size ratio (1 on non-HiDPI). Set in ClientResize.
         public static float PixelScale = 1f;
+
+        // Read once: see the KNI_FORCE_PIXEL_SCALE test hook in ClientResize below.
+        private static readonly float _forcedPixelScale = ReadForcedPixelScale();
+
+        private static float ReadForcedPixelScale()
+        {
+            try
+            {
+                string raw = System.Environment.GetEnvironmentVariable("KNI_FORCE_PIXEL_SCALE");
+                float value;
+                if (!string.IsNullOrEmpty(raw)
+                &&  float.TryParse(raw, System.Globalization.NumberStyles.Float,
+                                   System.Globalization.CultureInfo.InvariantCulture, out value)
+                &&  value > 0f)
+                    return value;
+            }
+            catch { /* environment unavailable - behave as if unset */ }
+
+            return 0f;
+        }
         // macOS: opt into a HiDPI/Retina drawable only when the head decides the GPU can afford
         // it. Set before window creation (default true = retina).
         public static bool RequestHighDpi = true;
@@ -612,6 +632,18 @@ namespace Microsoft.Xna.Framework
             try { SDL.OpenGL.GetDrawableSize(Handle, out dw, out dh); } catch { dw = width; dh = height; }
             if (dw <= 0 || dh <= 0) { dw = width; dh = height; }
             PixelScale = (width > 0) ? (float)dw / width : 1f;
+
+            // TEST HOOK: KNI_FORCE_PIXEL_SCALE=<float> pretends the drawable is that many times
+            // the window size, so the HiDPI/Retina code path (backbuffer sized in PIXELS, input
+            // arriving in POINTS) can be exercised on an ordinary 1x display. The macOS build box
+            // has no Retina panel, which is precisely why the input half of the HiDPI work shipped
+            // broken and Apple rejected 1.6.812 for an unreachable cursor. Unset => no effect.
+            if (_forcedPixelScale > 0f)
+            {
+                dw = (int)(width * _forcedPixelScale);
+                dh = (int)(height * _forcedPixelScale);
+                PixelScale = _forcedPixelScale;
+            }
 
             // SDL reports many resize events even if the Size didn't change.
             // Only call the code below if it actually changed.
